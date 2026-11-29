@@ -1,6 +1,5 @@
 package hexlet.code;
 
-import hexlet.code.formatters.Stylish;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -8,7 +7,8 @@ import java.util.Map;
 
 public class Differ {
 
-    public static String generate(String filePath1, String filePath2) throws Exception {
+    public static String generate(String filePath1, String filePath2, String formatName)
+            throws Exception {
         Path path1 = Paths.get(filePath1).toAbsolutePath().normalize();
         Path path2 = Paths.get(filePath2).toAbsolutePath().normalize();
 
@@ -25,6 +25,11 @@ public class Differ {
 
         var diff = DiffBuilder.build(content1, content2);
 
-        return Stylish.format(diff);
+        return Formatter.format(diff, formatName);
+    }
+
+    public static String generate(String filePath1, String filePath2) throws Exception {
+
+        return generate(filePath1, filePath2, "stylish");
     }
 }

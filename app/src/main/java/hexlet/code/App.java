@@ -21,12 +21,13 @@ public class App implements Callable<Integer> {
     @Option(
             names = {"-f", "--format"},
             paramLabel = "format",
-            description = "output format [default: stylish]")
+            description = "output format [default: stylish]",
+            defaultValue = "stylish")
     private String format;
 
     @Override
     public Integer call() throws Exception {
-        var dif = Differ.generate(filePath1, filePath2);
+        var dif = Differ.generate(filePath1, filePath2, format);
 
         System.out.println(dif);
         return 0;

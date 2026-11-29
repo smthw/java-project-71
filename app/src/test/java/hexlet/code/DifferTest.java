@@ -91,4 +91,67 @@ class DifferTest {
 
         assertEquals(expected, actual);
     }
+
+    @Test
+    void testGeneratePlainJson() throws Exception {
+        String expected =
+                Files.readString(Path.of("src/test/resources/expected-plain.txt")).stripTrailing();
+
+        String actual =
+                Differ.generate(
+                        "src/test/resources/f3.json", "src/test/resources/f4.json", "plain");
+
+        assertEquals(expected, actual);
+    }
+
+    @Test
+    void testGeneratePlainYaml() throws Exception {
+        String expected =
+                """
+                Property 'follow' was removed
+                Property 'proxy' was removed
+                Property 'timeout' was updated. From 50 to 20
+                Property 'verbose' was added with value: true""";
+
+        String actual =
+                Differ.generate("src/test/resources/f1.yml", "src/test/resources/f2.yml", "plain");
+
+        assertEquals(expected, actual);
+    }
+
+    @Test
+    void testGeneratePlainIdenticalFiles() throws Exception {
+        String actual =
+                Differ.generate(
+                        "src/test/resources/f1.json", "src/test/resources/f1.json", "plain");
+
+        assertEquals("", actual);
+    }
+
+    @Test
+    void testGenerateExplicitStylish() throws Exception {
+        String expected =
+                Files.readString(Path.of("src/test/resources/expected-stylish.txt"))
+                        .stripTrailing();
+
+        String actual =
+                Differ.generate(
+                        "src/test/resources/f3.json", "src/test/resources/f4.json", "stylish");
+
+        assertEquals(expected, actual);
+    }
+
+    @Test
+    void testUnknownFormat() {
+        var exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                Differ.generate(
+                                        "src/test/resources/f1.json",
+                                        "src/test/resources/f2.json",
+                                        "unknown"));
+
+        assertEquals("Unknown format: unknown", exception.getMessage());
+    }
 }
