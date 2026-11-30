@@ -10,3 +10,5 @@
 [![asciicast](https://asciinema.org/a/a0FkHri2n5mkHpom.svg)](https://asciinema.org/a/a0FkHri2n5mkHpom)
 
 [![asciicast](https://asciinema.org/a/amDb0D4UIZXcm7gx.svg)](https://asciinema.org/a/amDb0D4UIZXcm7gx)
+
+[![asciicast](https://asciinema.org/a/jAQBTXuDBt83oxaF.svg)](https://asciinema.org/a/jAQBTXuDBt83oxaF)
