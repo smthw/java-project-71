@@ -1,9 +1,10 @@
-run-dist:
-	./gradlew clean
-	./gradlew installDist
-	./build/install/app/bin/app
-
-.PHONY: build
+.PHONY: build install run-dist
 
 build:
-	./gradlew build
+	./gradlew clean build
+
+install:
+	./gradlew clean install
+
+run-dist:
+	./build/install/app/bin/app

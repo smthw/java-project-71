@@ -7,25 +7,52 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class DifferTest {
+    private static final String FIXTURES_DIR = "src/test/resources";
 
-    @Test
-    void testGenerate() throws Exception {
-        String expected =
-                """
-                {
-                  - follow: false
-                    host: hexlet.io
-                  - proxy: 123.234.53.22
-                  - timeout: 50
-                  + timeout: 20
-                  + verbose: true
-                }""";
+    private static String getFixturePath(String fileName) {
+        return Path.of(FIXTURES_DIR, fileName).toString();
+    }
 
-        String actual = Differ.generate("src/test/resources/f1.json", "src/test/resources/f2.json");
+    private static String readFixture(String fileName) throws Exception {
+        return Files.readString(Path.of(getFixturePath(fileName))).stripTrailing();
+    }
 
-        assertEquals(expected, actual);
+    @ParameterizedTest
+    @CsvSource({
+        "json, stylish, expected-flat-stylish.txt",
+        "json, plain, expected-flat-plain.txt",
+        "json, json, expected-json.json",
+        "json, default, expected-flat-stylish.txt",
+        "yml, stylish, expected-flat-stylish.txt",
+        "yml, plain, expected-flat-plain.txt",
+        "yml, json, expected-json.json",
+        "yml, default, expected-flat-stylish.txt"
+    })
+    void testGenerate(String inputFormat, String outputFormat, String expectedFile)
+            throws Exception {
+
+        String filePath1 = getFixturePath("f1." + inputFormat);
+        String filePath2 = getFixturePath("f2." + inputFormat);
+
+        String expected = readFixture(expectedFile);
+        String actual;
+
+        if (outputFormat.equals("default")) {
+            actual = Differ.generate(filePath1, filePath2);
+        } else {
+            actual = Differ.generate(filePath1, filePath2, outputFormat);
+        }
+
+        if (outputFormat.equals("json")) {
+            ObjectMapper mapper = new ObjectMapper();
+            assertEquals(mapper.readTree(expected), mapper.readTree(actual));
+        } else {
+            assertEquals(expected, actual);
+        }
     }
 
     @Test
@@ -34,8 +61,7 @@ class DifferTest {
                 Exception.class,
                 () ->
                         Differ.generate(
-                                "src/test/resources/nonexistent.json",
-                                "src/test/resources/f2.json"));
+                                getFixturePath("nonexistent.json"), getFixturePath("f2.json")));
     }
 
     @Test
@@ -44,78 +70,43 @@ class DifferTest {
                 Exception.class,
                 () ->
                         Differ.generate(
-                                "src/test/resources/f1.json",
-                                "src/test/resources/nonexistent.json"));
-    }
-
-    @Test
-    void testGenerateYaml() throws Exception {
-        String expected =
-                """
-                {
-                  - follow: false
-                    host: hexlet.io
-                  - proxy: 123.234.53.22
-                  - timeout: 50
-                  + timeout: 20
-                  + verbose: true
-                }""";
-
-        String actual = Differ.generate("src/test/resources/f1.yml", "src/test/resources/f2.yml");
-
-        assertEquals(expected, actual);
+                                getFixturePath("f1.json"), getFixturePath("nonexistent.json")));
     }
 
     @Test
     void testGenerateIdenticalFiles() throws Exception {
-        String expected =
-                """
-            {
-                follow: false
-                host: hexlet.io
-                proxy: 123.234.53.22
-                timeout: 50
-            }""";
+        String expected = readFixture("expected-identical.txt");
 
-        String actual = Differ.generate("src/test/resources/f1.json", "src/test/resources/f1.json");
+        String actual = Differ.generate(getFixturePath("f1.json"), getFixturePath("f1.json"));
 
         assertEquals(expected, actual);
     }
 
     @Test
     void testGenerateNested() throws Exception {
-        String expected =
-                Files.readString(Path.of("src/test/resources/expected-stylish.txt"))
-                        .stripTrailing();
+        String expected = readFixture("expected-stylish.txt");
 
-        String actual = Differ.generate("src/test/resources/f3.json", "src/test/resources/f4.json");
+        String actual = Differ.generate(getFixturePath("f3.json"), getFixturePath("f4.json"));
 
         assertEquals(expected, actual);
     }
 
     @Test
-    void testGeneratePlainJson() throws Exception {
-        String expected =
-                Files.readString(Path.of("src/test/resources/expected-plain.txt")).stripTrailing();
+    void testGeneratePlainNested() throws Exception {
+        String expected = readFixture("expected-plain.txt");
 
         String actual =
-                Differ.generate(
-                        "src/test/resources/f3.json", "src/test/resources/f4.json", "plain");
+                Differ.generate(getFixturePath("f3.json"), getFixturePath("f4.json"), "plain");
 
         assertEquals(expected, actual);
     }
 
     @Test
-    void testGeneratePlainYaml() throws Exception {
-        String expected =
-                """
-                Property 'follow' was removed
-                Property 'proxy' was removed
-                Property 'timeout' was updated. From 50 to 20
-                Property 'verbose' was added with value: true""";
+    void testGenerateExplicitStylish() throws Exception {
+        String expected = readFixture("expected-stylish.txt");
 
         String actual =
-                Differ.generate("src/test/resources/f1.yml", "src/test/resources/f2.yml", "plain");
+                Differ.generate(getFixturePath("f3.json"), getFixturePath("f4.json"), "stylish");
 
         assertEquals(expected, actual);
     }
@@ -123,23 +114,9 @@ class DifferTest {
     @Test
     void testGeneratePlainIdenticalFiles() throws Exception {
         String actual =
-                Differ.generate(
-                        "src/test/resources/f1.json", "src/test/resources/f1.json", "plain");
+                Differ.generate(getFixturePath("f1.json"), getFixturePath("f1.json"), "plain");
 
         assertEquals("", actual);
-    }
-
-    @Test
-    void testGenerateExplicitStylish() throws Exception {
-        String expected =
-                Files.readString(Path.of("src/test/resources/expected-stylish.txt"))
-                        .stripTrailing();
-
-        String actual =
-                Differ.generate(
-                        "src/test/resources/f3.json", "src/test/resources/f4.json", "stylish");
-
-        assertEquals(expected, actual);
     }
 
     @Test
@@ -149,34 +126,10 @@ class DifferTest {
                         IllegalArgumentException.class,
                         () ->
                                 Differ.generate(
-                                        "src/test/resources/f1.json",
-                                        "src/test/resources/f2.json",
+                                        getFixturePath("f1.json"),
+                                        getFixturePath("f2.json"),
                                         "unknown"));
 
         assertEquals("Unknown format: unknown", exception.getMessage());
-    }
-
-    @Test
-    void testGenerateJsonFormatFromJson() throws Exception {
-        String expected = Files.readString(Path.of("src/test/resources/expected-json.json"));
-
-        String actual =
-                Differ.generate("src/test/resources/f1.json", "src/test/resources/f2.json", "json");
-
-        ObjectMapper mapper = new ObjectMapper();
-
-        assertEquals(mapper.readTree(expected), mapper.readTree(actual));
-    }
-
-    @Test
-    void testGenerateJsonFormatFromYaml() throws Exception {
-        String expected = Files.readString(Path.of("src/test/resources/expected-json.json"));
-
-        String actual =
-                Differ.generate("src/test/resources/f1.yml", "src/test/resources/f2.yml", "json");
-
-        ObjectMapper mapper = new ObjectMapper();
-
-        assertEquals(mapper.readTree(expected), mapper.readTree(actual));
     }
 }

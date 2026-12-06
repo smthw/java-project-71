@@ -6,7 +6,6 @@ import java.nio.file.Paths;
 import java.util.Map;
 
 public class Differ {
-
     public static String generate(String filePath1, String filePath2, String formatName)
             throws Exception {
         Path path1 = Paths.get(filePath1).toAbsolutePath().normalize();
@@ -20,8 +19,8 @@ public class Differ {
             throw new Exception("File '" + path2 + "' does not exist");
         }
 
-        Map<String, Object> content1 = Parser.parse(path1);
-        Map<String, Object> content2 = Parser.parse(path2);
+        Map<String, Object> content1 = Parser.parse(Files.readString(path1), getFormat(path1));
+        Map<String, Object> content2 = Parser.parse(Files.readString(path2), getFormat(path2));
 
         var diff = DiffBuilder.build(content1, content2);
 
@@ -29,7 +28,17 @@ public class Differ {
     }
 
     public static String generate(String filePath1, String filePath2) throws Exception {
-
         return generate(filePath1, filePath2, "stylish");
+    }
+
+    private static String getFormat(Path path) {
+        String fileName = path.getFileName().toString();
+        int lastDot = fileName.lastIndexOf('.');
+
+        if (lastDot == -1) {
+            throw new IllegalArgumentException("Cannot determine file format: " + fileName);
+        }
+
+        return fileName.substring(lastDot + 1);
     }
 }
